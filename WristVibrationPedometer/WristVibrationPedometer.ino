@@ -1,5 +1,6 @@
 // 손목 진동 만보기 | ESP32-C3 SuperMini (4 MB), 128x64 I2C SSD1306
 #include <Arduino.h>
+#include <HWCDC.h>
 #include <U8g2lib.h>
 #include <Wire.h>
 #include <esp_timer.h>
@@ -17,7 +18,7 @@ constexpr uint8_t BUZZER_ON = HIGH;
 constexpr bool PASSIVE_BUZZER = false;  // 수동 피에조는 true (2 kHz)
 
 constexpr uint32_t ALARM_COUNT = 10;
-constexpr uint16_t SENSOR_GAP_MS = 120;  // 한 번 흔들 때 튀는 접점 펄스 억제
+constexpr uint16_t SENSOR_GAP_MS = 120;  // 마지막으로 센 펄스부터 다음 카운트까지의 최소 간격
 constexpr uint16_t BUTTON_DEBOUNCE_MS = 30;
 constexpr uint16_t FRAME_MS = 75;
 constexpr uint16_t OLED_TRANSFER_TIMEOUT_MS = 10;
@@ -25,6 +26,14 @@ constexpr uint32_t OLED_CLOCK_HZ = 400000;
 constexpr uint16_t OLED_RETRY_MS = 500;
 constexpr uint16_t GAUGE_BOOST_MS = 650;  // 한 번 감지할 때 채워지는 양
 constexpr uint16_t GAUGE_FULL_MS = 2400;  // 가득 찬 막대가 비는 시간
+constexpr uint32_t DEBUG_INTERVAL_MS = 2000;
+
+// SuperMini의 USB 커넥터로 출력한다. 개발 도구에서 CDC On Boot를 꺼도 같다.
+#if ARDUINO_USB_CDC_ON_BOOT
+HWCDC &debugUsb = Serial;
+#else
+HWCDC debugUsb;
+#endif
 
 U8G2_SSD1306_128X64_NONAME_1_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
 enum class State { Idle, Working, Alarm };
@@ -32,8 +41,9 @@ State state = State::Idle;
 
 portMUX_TYPE inputMux = portMUX_INITIALIZER_UNLOCKED;
 volatile bool countingEnabled = false;
-int64_t lastPulseUs = 0;
 volatile uint32_t pulseCount = 0;
+int64_t lastCountedUs = 0;
+volatile uint32_t rawEdges = 0;  // 대기 중에도 집계하는 진단용 센서 에지
 
 volatile bool rawButtonDown = false;
 volatile bool stableButtonDown = false;
@@ -49,10 +59,13 @@ uint16_t gaugeMs = 0;
 
 void ARDUINO_ISR_ATTR onVibration() {
   portENTER_CRITICAL_ISR(&inputMux);
-  const int64_t now = esp_timer_get_time();
-  if (countingEnabled && (pulseCount == 0 || now - lastPulseUs >= SENSOR_GAP_MS * 1000LL)) {
-    lastPulseUs = now;
-    if (pulseCount < UINT32_MAX) pulseCount = pulseCount + 1;
+  rawEdges = rawEdges + 1;
+  if (countingEnabled && pulseCount < ALARM_COUNT) {
+    const int64_t nowUs = esp_timer_get_time();
+    if (pulseCount == 0 || nowUs - lastCountedUs >= SENSOR_GAP_MS * 1000LL) {
+      lastCountedUs = nowUs;
+      pulseCount = pulseCount + 1;
+    }
   }
   portEXIT_CRITICAL_ISR(&inputMux);
 }
@@ -69,6 +82,22 @@ uint32_t readSensorCount() {
   const uint32_t snapshot = pulseCount;
   portEXIT_CRITICAL(&inputMux);
   return snapshot;
+}
+
+void logStatus(const char *event) {
+  portENTER_CRITICAL(&inputMux);
+  const uint32_t edges = rawEdges;
+  portEXIT_CRITICAL(&inputMux);
+  const char *mode = state == State::Idle ? "IDLE" : state == State::Working ? "WORK" : "ALARM";
+  char line[160];
+  const int length = snprintf(line, sizeof(line),
+      "[%lu] %s state=%s count=%lu work_s=%lu edges=%lu DO=%d BTN=%d alarm=%u oled=%s\r\n",
+      (unsigned long)millis(), event, mode, (unsigned long)count, (unsigned long)workSeconds,
+      (unsigned long)edges, digitalRead(SENSOR_PIN), digitalRead(BUTTON_PIN),
+      (unsigned)(state == State::Alarm), displayFault ? "FAULT" : "OK");
+  if (length > 0 && (size_t)length < sizeof(line) && debugUsb.availableForWrite() >= length) {
+    debugUsb.write(line, length);
+  }
 }
 
 // GPIO4의 두 에지와 메인 루프에서 호출한다. OLED 갱신 도중 끝난 누름도 기억한다.
@@ -127,19 +156,18 @@ void updateSession(uint32_t now) {
   workSeconds += seconds;
   secondAnchorMs += seconds * 1000;
 
-  const uint32_t latestCount = readSensorCount();
-  if (state == State::Working) {
-    if (latestCount >= ALARM_COUNT) {
-      state = State::Alarm;
-      setAlarm(true);
-    } else {
-      const uint32_t elapsed = now - previousUpdateMs;
-      gaugeMs = elapsed >= gaugeMs ? 0 : gaugeMs - elapsed;
-      const uint32_t boosted = gaugeMs + (latestCount - count) * GAUGE_BOOST_MS;
-      gaugeMs = boosted < GAUGE_FULL_MS ? boosted : GAUGE_FULL_MS;
-    }
+  if (state != State::Working) return;
+  const uint32_t previousCount = count;
+  count = readSensorCount();
+  if (count == ALARM_COUNT) {
+    state = State::Alarm;
+    setAlarm(true);
+    return;
   }
-  count = latestCount;
+  const uint32_t elapsed = now - previousUpdateMs;
+  gaugeMs = elapsed >= gaugeMs ? 0 : gaugeMs - elapsed;
+  const uint32_t boosted = gaugeMs + (count - previousCount) * GAUGE_BOOST_MS;
+  gaugeMs = boosted < GAUGE_FULL_MS ? boosted : GAUGE_FULL_MS;
   previousUpdateMs = now;
 }
 
@@ -180,8 +208,8 @@ void drawScreen() {
     }
     const uint8_t countY = alarm ? 36 : 18;
     oled.setFont(u8g2_font_6x10_tr);
-    oled.drawStr(2, countY, "count");
-    if (count < 10000000UL) oled.setFont(u8g2_font_helvB12_tr);
+    oled.drawStr(2, countY, alarm ? "count:" : "count");
+    oled.setFont(u8g2_font_helvB12_tr);
     oled.drawStr(126 - oled.getStrWidth(countText), countY, countText);
 
     oled.setFont(u8g2_font_6x10_tr);
@@ -200,6 +228,8 @@ void setup() {
   digitalWrite(MOTOR_PIN, !MOTOR_ON);
   pinMode(BUZZER_PIN, OUTPUT);
   digitalWrite(BUZZER_PIN, PASSIVE_BUZZER ? LOW : !BUZZER_ON);
+  debugUsb.begin(115200);
+  debugUsb.setTxTimeoutMs(0);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   rawButtonDown = digitalRead(BUTTON_PIN) == LOW;
   stableButtonDown = rawButtonDown;
@@ -213,6 +243,7 @@ void setup() {
   oled.begin();
   if (!displayFault) drawScreen();
   lastFrameMs = millis();
+  logStatus("boot");
 }
 
 void loop() {
@@ -221,8 +252,23 @@ void loop() {
   const State previousState = state;
   const uint32_t previousCount = count;
   const uint32_t previousSeconds = workSeconds;
-  if (buttonPressed()) toggleSession(now);
+  const bool pressed = buttonPressed();
+  if (pressed) toggleSession(now);
   if (state != State::Idle) updateSession(now);
+
+  static uint32_t lastStatusMs = 0;
+  static bool lastOledFault = false;
+  if (pressed) logStatus(state == State::Idle ? "button_stop" : "button_start");
+  else if (state != previousState) logStatus("alarm_on");
+  else if (count != previousCount) logStatus("vibration");
+  if (displayFault != lastOledFault) {
+    logStatus(displayFault ? "oled_fault" : "oled_recovered");
+    lastOledFault = displayFault;
+  }
+  if (now - lastStatusMs >= DEBUG_INTERVAL_MS) {
+    logStatus("status");
+    lastStatusMs = now;
+  }
 
   if (displayFault) {
     if (now - lastFrameMs < OLED_RETRY_MS) return;
@@ -236,7 +282,7 @@ void loop() {
     oled.setPowerSave(0);
   } else {
     const bool workingFrame = state == State::Working && now - lastFrameMs >= FRAME_MS;
-    const bool alarmChanged = state == State::Alarm && (count != previousCount || workSeconds != previousSeconds);
+    const bool alarmChanged = state == State::Alarm && workSeconds != previousSeconds;
     if (state == previousState && !workingFrame && !alarmChanged) return;
   }
   if (!displayFault) drawScreen();
