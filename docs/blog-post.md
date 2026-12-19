@@ -24,15 +24,22 @@
 
 ## 완성 후 사진
 
-![완성된 손목 진동 만보기의 측정 화면과 버튼. 횟수 7, 경과 시간 9초, 연속성 막대가 표시되어 있다.](photos/20261208_150433.jpg)
+<p align="center">
+  <img src="photos/ready.png" width="29%" alt="검은 장갑을 낀 손에 든 만보기와 ready 대기 화면">
+  <img src="photos/20261208_150433.jpg" width="33.5%" alt="측정 화면에 표시된 진동 7회와 경과 시간 9초, 연속성 막대">
+  <img src="photos/20261208_150437.jpg" width="33.5%" alt="take a rest, count: 10, 경과 시간 14초가 표시된 경고 화면">
+</p>
 
-*측정 중인 모습. OLED에 횟수 7과 경과 시간 9초, 연속성 막대가 함께 보인다.*
-
-![완성된 손목 진동 만보기의 경고 화면. take a rest, count: 10, 경과 시간 14초가 표시되어 있다.](photos/20261208_150437.jpg)
-
-*10회에 도달한 뒤의 경고 화면. 횟수는 10으로 고정되고 경과 시간은 계속 흐른다.*
+*왼쪽부터 대기, 측정, 휴식 알림 순서다. 7회일 때 보이던 막대가 10회째에 사라지고 그 자리에 휴식 알림이 뜬다.*
 
 ## 나노에서 SuperMini로 옮기며 바꾼 배선
+
+<p align="center">
+  <img src="photos/bench.jpg" width="73%" alt="브레드보드와 진동 센서에 연결한 OLED의 ready 표시">
+  <img src="photos/strap.jpg" width="23.1%" alt="본체 옆면의 전원 스위치와 손목 스트랩">
+</p>
+
+*브레드보드에서 먼저 화면과 센서 동작을 확인한 뒤, 흰색 케이스에 넣고 손목 스트랩을 달았다.*
 
 처음에는 Arduino Nano로 만들었다. 손목에 얹을 크기를 줄이면서 ESP32-C3 SuperMini로 옮겼다. 새 보드에서는 OLED가 쓰던 A4와 A5 대신 스케치에서 SDA를 GPIO6, SCL을 GPIO7로 지정했다. 전원을 옮길 때에는 진동 센서의 출력 전압과 OLED 신호선의 풀업 전압도 함께 확인해야 한다. SuperMini 쪽 신호는 3.3V다. [보드 핀맵](https://github.com/NologoTech/ESP32C3-Supermini/blob/main/README.md) · [ESP32-C3 전기적 특성](https://documentation.espressif.com/esp32-c3_datasheet_en.pdf)
 

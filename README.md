@@ -1,6 +1,14 @@
 # 손목 진동 만보기
 
-버튼을 한 번 누르면 진동 횟수와 경과 시간(`work uptime`)을 기록한다. 다시 누르면 알람을 끄고 기록을 초기화한다.
+ESP32-C3 SuperMini로 만든 손목 진동 만보기다. 버튼을 누르면 손목의 움직임을 세고, 열 번째 진동에 부저와 코인 모터가 휴식을 알린다.
+
+<p align="center">
+  <img src="docs/photos/ready.png" width="29%" alt="흰색 케이스에 조립한 만보기의 ready 화면">
+  <img src="docs/photos/20261208_150433.jpg" width="33.5%" alt="진동 7회, 경과 시간 9초와 연속성 막대">
+  <img src="docs/photos/20261208_150437.jpg" width="33.5%" alt="10회에 도달한 뒤의 take a rest 화면">
+</p>
+
+[개발 영상](https://youtu.be/weA0313MJAo) · [작동 영상 1](https://youtube.com/shorts/3OdnM67vH0Y?feature=share) · [작동 영상 2](https://youtube.com/shorts/gl5xiI-oDV8?feature=share)
 
 [제작 기록](docs/blog-post.md) · [결선·동작 카드](docs/card.html) (HTML 파일을 내려받아 브라우저에서 실행)
 
