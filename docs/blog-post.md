@@ -6,6 +6,8 @@
 
 **[대표 영상 · 손목 진동 만보기 제작부터 샌딩 기구 실사용까지](https://youtu.be/BKa-m98BDck)**
 
+[![손목 진동 만보기 제작과 샌딩 기구 테스트를 YouTube에서 재생](https://i.ytimg.com/vi/BKa-m98BDck/maxresdefault.jpg)](https://youtu.be/BKa-m98BDck)
+
 브레드보드에서 처음 시험한 모습부터 완성한 만보기를 손목에 차고 샌딩 기구를 켜는 장면까지 한 편에 담았다. **1분부터**는 샌딩 기구를 쥔 손과 OLED를 나란히 볼 수 있다. 진동을 감지할 때마다 숫자가 올라가다가 10회째에 `take a rest`가 뜬다.
 
 - [개발 영상 · 손목 진동 만보기 제작 과정](https://youtu.be/weA0313MJAo)
