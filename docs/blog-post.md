@@ -1,14 +1,16 @@
 # 손목 진동 만보기 만들기 — 손목을 멈추면 막대가 먼저 내려간다
 
-2026년 12월 7일 작성 · 12월 11일 업데이트 · ESP32-C3 SuperMini
+2026년 12월 7일 작성 · 12월 21일 업데이트 · ESP32-C3 SuperMini
 
 버튼을 누르고 책상 위에 10초쯤 그대로 두었다가 한 번 흔들면 화면에 무엇이 떠야 할까? 이번 만보기에 원했던 답은 횟수 `1`, 시간 `00:00:10`이었다. 거기서 1분을 더 쉬고 흔들면 횟수는 `2`가 된다. 한참 쉬어도 이어서 세고, 지금 얼마나 연달아 흔들고 있는지도 손목 위 작은 화면에서 보고 싶었다.
 
-만보기를 만드는 과정과 시제품이 작동하는 모습을 각각 영상으로 담았다.
+**[대표 영상 · 손목 진동 만보기 제작부터 샌딩 기구 실사용까지](https://youtu.be/BKa-m98BDck)**
+
+브레드보드에서 처음 시험한 모습부터 완성한 만보기를 손목에 차고 샌딩 기구를 켜는 장면까지 한 편에 담았다. **1분부터**는 샌딩 기구를 쥔 손과 OLED를 나란히 볼 수 있다. 진동을 감지할 때마다 숫자가 올라가다가 10회째에 `take a rest`가 뜬다.
 
 - [개발 영상 · 손목 진동 만보기 제작 과정](https://youtu.be/weA0313MJAo)
-- [작동 영상 · 시제품 동작 보기 (YouTube Shorts)](https://youtube.com/shorts/3OdnM67vH0Y?feature=share)
-- [작동 영상2 (YouTube Shorts)](https://youtube.com/shorts/gl5xiI-oDV8?feature=share)
+- [작동 영상 1 · 시제품 동작 보기 (YouTube Shorts)](https://youtube.com/shorts/3OdnM67vH0Y?feature=share)
+- [작동 영상 2 · 샌딩 기구를 쥐고 진동 측정하기 (YouTube Shorts)](https://youtube.com/shorts/gl5xiI-oDV8?feature=share)
 
 [![동작 카드에서 1분을 쉬고 다시 흔들어 누적 6회가 된 모의 OLED 화면](card-sim.png)](card.html)
 

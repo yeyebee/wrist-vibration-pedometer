@@ -8,6 +8,8 @@ ESP32-C3 SuperMini로 만든 손목 진동 만보기다. 버튼을 누르면 손
   <img src="docs/photos/20261208_150437.jpg" width="33.5%" alt="10회에 도달한 뒤의 take a rest 화면">
 </p>
 
+**[대표 영상 · 손목 진동 만보기 제작부터 샌딩 기구 실사용까지](https://youtu.be/BKa-m98BDck)**
+
 [개발 영상](https://youtu.be/weA0313MJAo) · [작동 영상 1](https://youtube.com/shorts/3OdnM67vH0Y?feature=share) · [작동 영상 2](https://youtube.com/shorts/gl5xiI-oDV8?feature=share)
 
 [제작 기록](docs/blog-post.md) · [결선·동작 카드](docs/card.html) (HTML 파일을 내려받아 브라우저에서 실행)
